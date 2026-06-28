@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ARCHITEC SUPREME | Android Engine</title>
+    
+    <!-- Configuración PWA para Android e iOS -->
+    <meta name="theme-color" content="#000000">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Architec">
+    
+    <!-- Manifiesto de Aplicación para Instalación Directa -->
+    <link rel="manifest" href='data:application/json,{"name":"Architec Supreme","short_name":"Architec","start_url":".","display":"standalone","background_color":"#000000","theme_color":"#000000","icons":[{"src":"https://cdn-icons-png.flaticon.com/512/571/571212.png","sizes":"512x512","type":"image/png"}]}'>
+
+    <!-- Scripts de Motor -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&display=swap');
+        
+        :root { --black-abs: #000000; }
+
+        body { 
+            background-color: var(--black-abs); 
+            color: #FFFFFF; 
+            margin: 0; 
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* Grid 9:16 Estricto para Dispositivos Móviles */
+        .card-9-16 { 
+            aspect-ratio: 9 / 16; 
+            width: 100%;
+            position: relative;
+            background: #050505;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            border-radius: 1.5rem;
+            overflow: hidden;
+        }
+
+        .titanium-gradient {
+            background: linear-gradient(180deg, #FFFFFF 0%, #9CA3AF 50%, #4B5563 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .glass-panel {
+            background: rgba(10, 10, 10, 0.98);
+            backdrop-filter: blur(25px);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Scrollbar Industrial */
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: #2E3192; }
+
+        input[type="range"] { accent-color: #FFFFFF; cursor: pointer; }
+
+        /* Efecto de Pulsación para Estado */
+        @keyframes status-glow {
+            0%, 100% { opacity: 0.4; box-shadow: 0 0 5px #22c55e; }
+            50% { opacity: 1; box-shadow: 0 0 15px #22c55e; }
+        }
+        .active-pulse { animation: status-glow 2s infinite; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, memo, useRef } = React;
+
+        // Configuración de Colores Neón Oficiales
+        const NEON = {
+            blue: "#0070FF", pink: "#FF00FF", green: "#39FF14", yellow: "#FFFF00",
+            red: "#FF0000", orange: "#FF6600", violet: "#8A2BE2", sky: "#00BFFF",
+            white: "#FFFFFF", brown: "#A0522D", indigo: "#2E3192", carbon: "#4B5563"
+        };
+
+        const INITIAL_UNITS = [
+            { id: '01', name: 'LOBO AZUL', color: 'blue', attribute: 'ESTRATEGIA', power: 95, phrase: 'Para entendernos luego actúo.', scale: 110, position: 50 },
+            { id: '02', name: 'GATO ROSA', color: 'pink', attribute: 'EQUILIBRIO', power: 88, phrase: 'Me escucho antes que al ruido.', scale: 110, position: 50 },
+            { id: '03', name: 'COBRA VERDE', color: 'green', attribute: 'ADAPTACIÓN', power: 92, phrase: 'Me adapto o desaparezco.', scale: 110, position: 50 },
+            { id: '04', name: 'ÁGUILA AMARILLA', color: 'yellow', attribute: 'VISIÓN', power: 98, phrase: 'Veo lo que otros no pueden ver.', scale: 110, position: 50 },
+            { id: '05', name: 'GORILA ROJO', color: 'red', attribute: 'FUERZA', power: 100, phrase: 'Mi fuerza construye, no destruye.', scale: 110, position: 50 },
+            { id: '06', name: 'ARDILLA NARANJA', color: 'orange', attribute: 'AGILIDAD', power: 85, phrase: 'Pequeños pasos, grandes saltos.', scale: 110, position: 50 },
+            { id: '07', name: 'DELFÍN CELESTE', color: 'sky', attribute: 'CONEXIÓN', power: 90, phrase: 'La conexión es mi fuerza.', scale: 110, position: 50 },
+            { id: '08', name: 'TARÁNTULA VIOLETA', color: 'violet', attribute: 'PRECISIÓN', power: 87, phrase: 'La precisión es mi ventaja.', scale: 110, position: 50 },
+            { id: '09', name: 'MAPACHE GRIS', color: 'carbon', attribute: 'INGENIO', power: 84, phrase: 'Donde otros ven ya encuentros.', scale: 110, position: 50 },
+            { id: '10', name: 'OSO MARRÓN', color: 'brown', attribute: 'ESTABILIDAD', power: 96, phrase: 'Mi calma es mi poder.', scale: 110, position: 50 },
+            { id: '11', name: 'ZORRO BLANCO', color: 'white', attribute: 'ASTUCIA', power: 93, phrase: 'La inteligencia gana sin hacer ruido.', scale: 110, position: 50 },
+            { id: '12', name: 'MURCIÉLAGO ÍNDIGO', color: 'indigo', attribute: 'INTUICIÓN', power: 89, phrase: 'Siento lo invisible y me guía.', scale: 110, position: 50 }
+        ];
+
+        const Icon = ({ name, size = 20, className = "" }) => {
+            const paths = {
+                settings: <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>,
+                upload: <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>,
+                layout: <path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/>,
+                check: <polyline points="20 6 9 17 4 12" />,
+                close: <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />,
+                download: <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
+            };
+            return (
+                <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                    {paths[name]}
+                </svg>
+            );
+        };
+
+        const Card = memo(({ unit, editMode, onEdit }) => {
+            const neonColor = NEON[unit.color] || NEON.blue;
+            return (
+                <div 
+                    onClick={() => editMode && onEdit(unit)}
+                    className={`card-9-16 group ${editMode ? 'cursor-pointer ring-2 ring-white/20' : ''}`}
+                    style={{ borderColor: editMode ? undefined : `${neonColor}30` }}
+                >
+                    <div className="absolute inset-0 z-0">
+                        {unit.imageUrl ? (
+                            <img 
+                                src={unit.imageUrl} 
+                                className="w-full h-full object-cover opacity-60"
+                                style={{ transform: `scale(${unit.scale / 100})`, objectPosition: `center ${unit.position}%` }}
+                            />
+                        ) : (
+                            <div className="w-full h-full bg-zinc-950 flex items-center justify-center">
+                                <span className="text-[8px] font-black text-zinc-900 tracking-[0.4em] uppercase italic">Unit_Ready</span>
+                            </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
+                    </div>
+
+                    <div className="relative h-full flex flex-col justify-between p-5 z-10">
+                        <div className="bg-black/60 backdrop-blur-md self-start px-2 py-0.5 rounded border border-white/10">
+                            <span className="text-[9px] font-black font-mono text-white/40 uppercase tracking-tighter">{unit.id}_CORE</span>
+                        </div>
+
+                        <div className="space-y-4">
+                            <div>
+                                <h2 className="text-3xl font-black italic tracking-tighter leading-[0.8] uppercase" style={{ color: neonColor }}>
+                                    {unit.name.split(' ').map((word, i) => <div key={i}>{word}</div>)}
+                                </h2>
+                                <div className="mt-3 flex items-center gap-2">
+                                    <span className="text-[9px] font-bold text-white/60 tracking-[0.3em] uppercase">{unit.attribute}</span>
+                                </div>
+                                <div className="mt-4 w-full h-[3px] bg-white/5 rounded-full overflow-hidden">
+                                    <div className="h-full transition-all duration-1000 shadow-[0_0_8px]" style={{ width: `${unit.power}%`, backgroundColor: neonColor, shadowColor: neonColor }} />
+                                </div>
+                            </div>
+                            <p className="text-[10px] font-medium italic text-zinc-400 leading-snug line-clamp-2">"{unit.phrase}"</p>
+                        </div>
+                    </div>
+                </div>
+            );
+        });
+
+        const App = () => {
+            const [units, setUnits] = useState(() => {
+                const saved = localStorage.getItem('architec_supreme_android_v1');
+                return saved ? JSON.parse(saved) : INITIAL_UNITS;
+            });
+            const [editMode, setEditMode] = useState(false);
+            const [editingUnit, setEditingUnit] = useState(null);
+            const [viewMode, setViewMode] = useState('grid');
+            const [deferredPrompt, setDeferredPrompt] = useState(null);
+            const fileInputRef = useRef(null);
+
+            useEffect(() => {
+                localStorage.setItem('architec_supreme_android_v1', JSON.stringify(units));
+            }, [units]);
+
+            useEffect(() => {
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    setDeferredPrompt(e);
+                });
+            }, []);
+
+            const installApp = async () => {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') setDeferredPrompt(null);
+            };
+
+            const handleImage = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => setEditingUnit({...editingUnit, imageUrl: ev.target.result});
+                reader.readAsDataURL(file);
+            };
+
+            const saveUpdate = () => {
+                setUnits(units.map(u => u.id === editingUnit.id ? editingUnit : u));
+                setEditingUnit(null);
+            };
+
+            return (
+                <div className="min-h-screen p-6 pb-40 bg-black">
+                    <header className="max-w-[1400px] mx-auto mb-10 space-y-8">
+                        <div className="space-y-4">
+                            <div className="flex items-center gap-3">
+                                <div className="w-8 h-[2px] bg-indigo-600" />
+                                <span className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-600 italic">Android_Engine // V1.2.5</span>
+                            </div>
+                            <h1 className="text-6xl font-black italic tracking-tighter leading-[0.75] uppercase titanium-gradient">
+                                ARCHITEC<br/>SUPREME
+                            </h1>
+                        </div>
+
+                        <div className="flex gap-2">
+                            {deferredPrompt && (
+                                <button onClick={installApp} className="flex-1 bg-indigo-600 text-white flex items-center justify-center gap-2 py-4 rounded-xl font-black text-[10px] uppercase tracking-widest active:scale-95 transition-transform">
+                                    <Icon name="download" size={14} /> INSTALAR_APP
+                                </button>
+                            )}
+                            <button onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')} className="flex-1 bg-zinc-900 border border-white/5 text-white/50 flex items-center justify-center gap-2 py-4 rounded-xl font-black text-[10px] uppercase tracking-widest active:scale-95 transition-transform">
+                                <Icon name="layout" size={14} /> {viewMode === 'grid' ? 'VISTA_LISTA' : 'VISTA_GRID'}
+                            </button>
+                            <button onClick={() => setEditMode(!editMode)} className={`flex-1 flex items-center justify-center gap-2 py-4 rounded-xl font-black text-[10px] uppercase tracking-widest border-2 active:scale-95 transition-all ${editMode ? 'bg-white text-black border-white' : 'bg-transparent border-white/10 text-white'}`}>
+                                <Icon name={editMode ? "check" : "settings"} size={14} /> {editMode ? 'CALIBRADO' : 'EDITAR'}
+                            </button>
+                        </div>
+                    </header>
+
+                    <main className={`max-w-[1400px] mx-auto grid gap-4 ${
+                        viewMode === 'grid' ? 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6' : 'grid-cols-1 max-w-[400px] mx-auto'
+                    }`}>
+                        {units.map(unit => (
+                            <Card key={unit.id} unit={unit} editMode={editMode} onEdit={setEditingUnit} />
+                        ))}
+                    </main>
+
+                    <footer className="fixed bottom-0 left-0 w-full p-6 glass-panel z-50 flex flex-col gap-2 border-t border-white/10">
+                        <div className="flex justify-between items-center px-4">
+                            <div className="flex items-center gap-3">
+                                <div className="w-2 h-2 rounded-full bg-green-500 active-pulse" />
+                                <span className="text-[9px] font-black tracking-[0.2em] text-white/40 uppercase italic">CORE_SYNC_ACTIVE</span>
+                            </div>
+                            <span className="text-[9px] font-black text-zinc-800 tracking-[0.4em] uppercase italic">NIGHT.RIDE.95</span>
+                        </div>
+                    </footer>
+
+                    {/* MODAL MÓVIL DE CALIBRACIÓN */}
+                    {editingUnit && (
+                        <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-2xl p-4 flex flex-col">
+                            <div className="flex justify-between items-center mb-6 pt-4 px-2">
+                                <h3 className="text-2xl font-black italic uppercase text-white tracking-tighter">AJUSTE_UNIDAD</h3>
+                                <button onClick={() => setEditingUnit(null)} className="p-2 text-zinc-500"><Icon name="close" size={28}/></button>
+                            </div>
+                            
+                            <div className="flex-1 overflow-y-auto space-y-8 px-2 pb-10">
+                                <div className="w-[180px] mx-auto">
+                                    <Card unit={editingUnit} editMode={false} />
+                                </div>
+                                
+                                <button onClick={() => fileInputRef.current.click()} className="w-full py-4 border-2 border-dashed border-white/10 rounded-xl text-[10px] font-black text-zinc-500 uppercase tracking-[0.4em]">
+                                    [ CARGAR_NUEVO_ASSET ]
+                                </button>
+                                <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImage} />
+
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-2">
+                                        <label className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">Nivel_Power</label>
+                                        <input type="number" value={editingUnit.power} onChange={e => setEditingUnit({...editingUnit, power: e.target.value})} className="w-full bg-zinc-900 border border-white/10 p-4 rounded-xl text-white font-black text-xl" />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">Atributo</label>
+                                        <input type="text" value={editingUnit.attribute} onChange={e => setEditingUnit({...editingUnit, attribute: e.target.value.toUpperCase()})} className="w-full bg-zinc-900 border border-white/10 p-4 rounded-xl text-white font-black" />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-2">
+                                    <label className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">Protocolo_Frase</label>
+                                    <textarea rows="2" value={editingUnit.phrase} onChange={e => setEditingUnit({...editingUnit, phrase: e.target.value})} className="w-full bg-zinc-900 border border-white/10 p-4 rounded-xl text-white font-medium italic resize-none" />
+                                </div>
+
+                                <div className="bg-zinc-900/40 p-6 rounded-2xl border border-white/5 space-y-6">
+                                    <div className="space-y-4">
+                                        <div className="flex justify-between text-[9px] font-black text-zinc-500 uppercase tracking-widest">ZOOM_ASSET <span>{editingUnit.scale}%</span></div>
+                                        <input type="range" min="100" max="200" step="5" value={editingUnit.scale} onChange={e => setEditingUnit({...editingUnit, scale: e.target.value})} className="w-full h-1 bg-zinc-800 rounded-lg appearance-none cursor-pointer" />
+                                    </div>
+                                    <div className="space-y-4">
+                                        <div className="flex justify-between text-[9px] font-black text-zinc-500 uppercase tracking-widest">EJE_VERTICAL <span>{editingUnit.position}%</span></div>
+                                        <input type="range" min="0" max="100" step="1" value={editingUnit.position} onChange={e => setEditingUnit({...editingUnit, position: e.target.value})} className="w-full h-1 bg-zinc-800 rounded-lg appearance-none cursor-pointer" />
+                                    </div>
+                                </div>
+
+                                <button onClick={saveUpdate} className="w-full bg-white text-black py-5 rounded-2xl font-black text-[12px] uppercase tracking-[0.4em] shadow-[0_0_30px_rgba(255,255,255,0.1)] active:scale-95 transition-
